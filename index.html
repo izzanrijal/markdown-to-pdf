@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Markdown to PDF Converter</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+	  /* Biar semua tabel dari markdown kelihatan garisnya */
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  table, th, td {
+    border: 1px solid #000;
+  }
+
+  th, td {
+    padding: 4px;
+  }
+        :root {
+            --color-background: #fcfcf9;
+            --color-surface: #fffffd;
+            --color-text: #134252;
+            --color-text-secondary: #626c71;
+            --color-primary: #21808d;
+            --color-primary-hover: #1d7480;
+            --color-border: rgba(94, 82, 64, 0.2);
+            --color-secondary: rgba(94, 82, 64, 0.12);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --color-background: #1f2121;
+                --color-surface: #262828;
+                --color-text: #f5f5f5;
+                --color-text-secondary: rgba(167, 169, 169, 0.7);
+                --color-primary: #32b8c6;
+                --color-primary-hover: #2da6b2;
+                --color-border: rgba(119, 124, 124, 0.3);
+                --color-secondary: rgba(119, 124, 124, 0.15);
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--color-background);
+            color: var(--color-text);
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 40px);
+        }
+
+        h2 {
+            font-size: 18px;
+            margin-bottom: 16px;
+            color: var(--color-text);
+        }
+
+        textarea {
+            flex: 1;
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            background: var(--color-background);
+            color: var(--color-text);
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: none;
+            margin-bottom: 12px;
+        }
+
+        textarea:focus {
+            outline: 2px solid var(--color-primary);
+            border-color: var(--color-primary);
+        }
+
+        .preview-container {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 12px;
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            background: white;
+        }
+
+        #preview {
+            width: 210mm;
+            height: 297mm;
+            padding: 15mm;
+            background: white;
+            color: #000;
+            font-size: 11px;
+            line-height: 1.4;
+            overflow: hidden;
+            margin: 0 auto;
+        }
+
+        #preview h1 {
+            font-size: 18px;
+            margin-bottom: 8px;
+            color: #000;
+        }
+
+        #preview h2 {
+            font-size: 16px;
+            margin-bottom: 6px;
+            margin-top: 12px;
+            color: #000;
+        }
+
+        #preview h3 {
+            font-size: 14px;
+            margin-bottom: 4px;
+            margin-top: 10px;
+            color: #000;
+        }
+
+        #preview p {
+            margin-bottom: 8px;
+            color: #000;
+        }
+
+        #preview ul, #preview ol {
+            margin-left: 20px;
+            margin-bottom: 8px;
+        }
+
+        #preview code {
+            background: #f4f4f4;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-size: 10px;
+        }
+
+        #preview pre {
+            background: #f4f4f4;
+            padding: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 8px;
+            font-size: 9px;
+        }
+
+        #preview blockquote {
+            border-left: 3px solid #ddd;
+            padding-left: 10px;
+            margin-left: 0;
+            margin-bottom: 8px;
+            color: #666;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: var(--color-primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: var(--color-primary-hover);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .info {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="panel">
+            <h2>Markdown Input</h2>
+            <textarea id="markdown" placeholder="Paste your markdown here...
+
+# Example Heading
+This is a **bold** text and *italic* text.
+
+## Subheading
+- List item 1
+- List item 2
+
+> A blockquote
+
+`inline code`"></textarea>
+            <div class="info">Preview updates in real-time</div>
+        </div>
+
+        <div class="panel">
+            <h2>PDF Preview (A4 - 1 Page)</h2>
+            <div class="preview-container">
+                <div id="preview"></div>
+            </div>
+            <div class="info">Content will be constrained to 1 page</div>
+            <button id="downloadBtn">Download PDF</button>
+        </div>
+    </div>
+
+    <script>
+        const markdownInput = document.getElementById('markdown');
+        const preview = document.getElementById('preview');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        // Configure marked options
+        marked.setOptions({
+            breaks: true,
+            gfm: true
+        });
+
+        // Update preview on input
+        markdownInput.addEventListener('input', updatePreview);
+
+        function updatePreview() {
+            const markdownText = markdownInput.value;
+            const html = marked.parse(markdownText);
+            preview.innerHTML = html;
+        }
+
+        // Initialize with empty preview
+        updatePreview();
+
+        // Download PDF
+        downloadBtn.addEventListener('click', async () => {
+            if (!markdownInput.value.trim()) {
+                alert('Please enter some markdown text first');
+                return;
+            }
+
+            downloadBtn.disabled = true;
+            downloadBtn.textContent = 'Generating PDF...';
+
+            try {
+                const canvas = await html2canvas(preview, {
+                    scale: 2,
+                    useCORS: true,
+                    logging: false,
+                    backgroundColor: '#ffffff',
+                    width: 794, // A4 width in pixels at 96 DPI
+                    height: 1123 // A4 height in pixels at 96 DPI
+                });
+
+                const imgData = canvas.toDataURL('image/png');
+                
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({
+                    orientation: 'portrait',
+                    unit: 'mm',
+                    format: 'a4'
+                });
+
+                // Add image to fill entire page
+                pdf.addImage(imgData, 'PNG', 0, 0, 210, 297);
+
+                // Generate filename with timestamp
+                const timestamp = new Date().toISOString().slice(0, 10);
+                pdf.save(`markdown-export-${timestamp}.pdf`);
+
+                downloadBtn.textContent = 'Download PDF';
+                downloadBtn.disabled = false;
+            } catch (error) {
+                console.error('Error generating PDF:', error);
+                alert('Error generating PDF. Please try again.');
+                downloadBtn.textContent = 'Download PDF';
+                downloadBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
+
